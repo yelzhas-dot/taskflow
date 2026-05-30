@@ -8,6 +8,84 @@
   <meta name="theme-color" content="#0f0f12" />
   <title>TaskFlow</title>
   <style>
+    /* AUTH SCREEN */
+    #auth-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .auth-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+    }
+
+    .auth-logo {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent2);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .auth-logo span { color: var(--text); }
+
+    .auth-sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 28px;
+    }
+
+    .auth-error {
+      background: rgba(232,85,85,.12);
+      border: 1px solid rgba(232,85,85,.3);
+      color: #e85555;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .auth-link {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .auth-link a {
+      color: var(--accent2);
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .auth-logout {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 5px 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+  </style>
+  <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
@@ -622,10 +700,36 @@
   </style>
 </head>
 <body>
-<div id="app">
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">Task<span>Flow</span></div>
+    <div class="auth-sub" id="auth-sub">Войдите в свой аккаунт</div>
+    <div class="auth-error" id="auth-error"></div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="text" id="auth-email" placeholder="you@example.com" autocomplete="email" inputmode="email" />
+    </div>
+    <div class="form-group">
+      <label>Пароль</label>
+      <input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+    <div class="form-group" id="auth-confirm-group" style="display:none">
+      <label>Подтвердите пароль</label>
+      <input type="password" id="auth-confirm" placeholder="••••••••" autocomplete="new-password" />
+    </div>
+    <button class="btn btn-primary" id="auth-btn" style="width:100%">Войти</button>
+    <div class="auth-link" id="auth-toggle-wrap">
+      Нет аккаунта? <a id="auth-toggle">Создать</a>
+    </div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
   <header>
     <div class="header-top">
       <div class="logo">Task<span>Flow</span></div>
+      <button class="auth-logout" id="logout-btn">Выйти</button>
       <div class="stats-row">
         <div class="stat-chip">Всего: <b id="stat-total">0</b></div>
         <div class="stat-chip">Активных: <b id="stat-active">0</b></div>
@@ -712,6 +816,90 @@
 </div>
 
 <script>
+// ─── AUTH ───────────────────────────────────────────────────────────────────
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+let authMode = 'login'; // 'login' | 'register'
+
+async function initAuth() {
+  const creds = localStorage.getItem('tf_creds');
+  if (!creds) {
+    // No account yet — show register mode
+    setAuthMode('register');
+  }
+  // Check session
+  if (sessionStorage.getItem('tf_session') === 'ok') {
+    showApp();
+    return;
+  }
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const isReg = mode === 'register';
+  document.getElementById('auth-sub').textContent  = isReg ? 'Создайте аккаунт' : 'Войдите в свой аккаунт';
+  document.getElementById('auth-btn').textContent  = isReg ? 'Создать аккаунт' : 'Войти';
+  document.getElementById('auth-confirm-group').style.display = isReg ? 'block' : 'none';
+  document.getElementById('auth-toggle-wrap').innerHTML = isReg
+    ? 'Уже есть аккаунт? <a id="auth-toggle">Войти</a>'
+    : 'Нет аккаунта? <a id="auth-toggle">Создать</a>';
+  document.getElementById('auth-error').style.display = 'none';
+  document.getElementById('auth-toggle').addEventListener('click', () => setAuthMode(isReg ? 'login' : 'register'));
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function handleAuth() {
+  const email    = document.getElementById('auth-email').value.trim().toLowerCase();
+  const password = document.getElementById('auth-password').value;
+  if (!email || !password) { showAuthError('Заполните все поля'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showAuthError('Неверный формат email'); return; }
+
+  if (authMode === 'register') {
+    const confirm = document.getElementById('auth-confirm').value;
+    if (password !== confirm) { showAuthError('Пароли не совпадают'); return; }
+    if (password.length < 6)  { showAuthError('Пароль минимум 6 символов'); return; }
+    const hash = await sha256(email + password);
+    localStorage.setItem('tf_creds', JSON.stringify({ email, hash }));
+    sessionStorage.setItem('tf_session', 'ok');
+    showApp();
+  } else {
+    const creds = JSON.parse(localStorage.getItem('tf_creds') || 'null');
+    if (!creds) { showAuthError('Аккаунт не найден. Создайте новый.'); return; }
+    const hash = await sha256(email + password);
+    if (creds.email !== email || creds.hash !== hash) { showAuthError('Неверный email или пароль'); return; }
+    sessionStorage.setItem('tf_session', 'ok');
+    showApp();
+  }
+}
+
+function showApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  load();
+  render();
+  if (pushEnabled) tasks.forEach(scheduleReminder);
+}
+
+function logout() {
+  sessionStorage.removeItem('tf_session');
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-email').value = '';
+  document.getElementById('auth-password').value = '';
+  document.getElementById('auth-error').style.display = 'none';
+}
+
 // ─── DATA ───────────────────────────────────────────────────────────────────
 
 const CATS = [
@@ -1133,13 +1321,15 @@ function fmtTs(ts) {
 
 // ─── INIT ────────────────────────────────────────────────────────────────────
 
-load();
-render();
+// Auth events
+document.getElementById('auth-btn').addEventListener('click', handleAuth);
+document.getElementById('auth-password').addEventListener('keydown', e => { if (e.key === 'Enter') handleAuth(); });
+document.getElementById('auth-confirm') && document.getElementById('auth-confirm').addEventListener('keydown', e => { if (e.key === 'Enter') handleAuth(); });
+document.getElementById('logout-btn').addEventListener('click', logout);
 
-// Reschedule reminders on load
-if (pushEnabled) tasks.forEach(scheduleReminder);
+initAuth();
 
-// Events
+// App events
 document.getElementById('fab').addEventListener('click', () => openCreate());
 document.getElementById('form-save').addEventListener('click', saveTask);
 document.getElementById('form-close').addEventListener('click', closeAll);
