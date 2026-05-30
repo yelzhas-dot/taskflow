@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Управление задачами</title>
+  <meta name="description" content="Персональный инструмент управления задачами для руководителей. Один экран — все компании под контролем." />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f0f12;
+      --bg2:       #16161c;
+      --bg3:       #1e1e28;
+      --accent:    #7c6ef5;
+      --accent2:   #9d92f7;
+      --text:      #e8e8f0;
+      --muted:     #8888a0;
+      --border:    #2a2a38;
+      --c-kmg:     #e85555;
+      --c-kgaz:    #4caf82;
+      --c-ktele:   #5b8af5;
+      --c-katp:    #f5a623;
+      --c-tks:     #c45baf;
+      --c-gen:     #7c6ef5;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5vw;
+      height: 60px;
+      background: rgba(15,15,18,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent2);
+      letter-spacing: -0.5px;
+    }
+
+    .nav-logo span { color: var(--text); }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 20px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: opacity .2s;
+    }
+    .nav-cta:hover { opacity: .85; }
+
+    /* SECTIONS */
+    section { padding: 100px 5vw 80px; }
+
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    /* HERO */
+    #hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding-top: 60px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #hero::before {
+      content: '';
+      position: absolute;
+      top: -200px; left: 50%;
+      width: 800px; height: 800px;
+      transform: translateX(-50%);
+      background: radial-gradient(circle, rgba(124,110,245,.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(124,110,245,.15);
+      border: 1px solid rgba(124,110,245,.3);
+      color: var(--accent2);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+      letter-spacing: .3px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1px;
+      margin-bottom: 20px;
+    }
+
+    h1 .accent { color: var(--accent2); }
+
+    .hero-sub {
+      color: var(--muted);
+      font-size: 1.1rem;
+      margin-bottom: 36px;
+      max-width: 440px;
+    }
+
+    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      padding: 14px 28px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      transition: transform .15s, opacity .15s;
+    }
+    .btn-primary:hover { transform: translateY(-1px); opacity: .9; }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      color: var(--text);
+      text-decoration: none;
+      padding: 14px 24px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      transition: border-color .15s;
+    }
+    .btn-ghost:hover { border-color: var(--accent); }
+
+    /* PHONE MOCKUP */
+    .phone-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    .phone {
+      width: 260px;
+      background: var(--bg2);
+      border-radius: 36px;
+      border: 2px solid var(--border);
+      padding: 16px 12px;
+      box-shadow: 0 40px 100px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04);
+      position: relative;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-10px); }
+    }
+
+    .phone-notch {
+      width: 80px; height: 20px;
+      background: var(--bg);
+      border-radius: 10px;
+      margin: 0 auto 12px;
+    }
+
+    .phone-screen { background: var(--bg); border-radius: 20px; overflow: hidden; padding: 12px; }
+
+    .ps-header {
+      margin-bottom: 10px;
+    }
+
+    .ps-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+
+    .ps-stats {
+      display: flex; gap: 6px;
+    }
+
+    .ps-stat {
+      flex: 1;
+      background: var(--bg3);
+      border-radius: 8px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    .ps-stat-n { font-size: 14px; font-weight: 800; color: var(--accent2); }
+    .ps-stat-l { font-size: 9px; color: var(--muted); }
+
+    .ps-tabs {
+      display: flex; gap: 4px; margin-bottom: 10px; overflow-x: auto;
+    }
+    .ps-tabs::-webkit-scrollbar { display: none; }
+
+    .ps-tab {
+      flex-shrink: 0;
+      font-size: 9px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg3);
+      color: var(--muted);
+    }
+
+    .ps-tab.active { background: var(--accent); color: #fff; }
+
+    .ps-task {
+      background: var(--bg3);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      border-left: 3px solid var(--c-gen);
+    }
+
+    .ps-task.kmg  { border-color: var(--c-kmg); }
+    .ps-task.kgaz { border-color: var(--c-kgaz); }
+    .ps-task.ktele{ border-color: var(--c-ktele); }
+    .ps-task.katp { border-color: var(--c-katp); }
+
+    .ps-task-row { display: flex; align-items: center; gap: 6px; }
+    .ps-check { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--border); flex-shrink: 0; }
+    .ps-check.done { background: var(--c-kgaz); border-color: var(--c-kgaz); }
+    .ps-task-name { font-size: 10px; font-weight: 600; flex: 1; }
+    .ps-task-name.done { text-decoration: line-through; color: var(--muted); }
+    .ps-priority { font-size: 8px; }
+    .ps-date { font-size: 8px; color: var(--muted); margin-top: 2px; margin-left: 20px; }
+    .ps-date.overdue { color: var(--c-kmg); }
+
+    .ps-fab {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 10px 0 0 auto;
+      font-size: 18px;
+      color: #fff;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    /* STATS BAR */
+    .stats-bar {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      text-align: center;
+      margin-bottom: 0;
+    }
+
+    .stat-item-n {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--accent2);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .stat-item-l { color: var(--muted); font-size: 0.875rem; }
+
+    /* FEATURES */
+    .section-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 14px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 540px;
+      margin-bottom: 56px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .feat-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+      transition: border-color .2s, transform .2s;
+    }
+
+    .feat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+    .feat-icon {
+      font-size: 1.8rem;
+      margin-bottom: 14px;
+    }
+
+    .feat-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .feat-desc { color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
+
+    /* CATEGORIES */
+    .cats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .cat-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: transform .2s;
+    }
+
+    .cat-card:hover { transform: translateY(-2px); }
+
+    .cat-dot {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .cat-name { font-weight: 700; font-size: 0.95rem; }
+    .cat-full { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+
+    /* HOW IT WORKS */
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+
+    .step {
+      text-align: center;
+      position: relative;
+    }
+
+    .step:not(:last-child)::after {
+      content: '→';
+      position: absolute;
+      top: 22px;
+      right: -14px;
+      color: var(--border);
+      font-size: 1.2rem;
+    }
+
+    .step-num {
+      width: 48px; height: 48px;
+      background: rgba(124,110,245,.15);
+      border: 1px solid rgba(124,110,245,.3);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--accent2);
+      margin: 0 auto 14px;
+    }
+
+    .step-title { font-weight: 700; margin-bottom: 6px; }
+    .step-desc { color: var(--muted); font-size: 0.875rem; }
+
+    /* CTA */
+    #cta {
+      text-align: center;
+    }
+
+    .cta-box {
+      background: linear-gradient(135deg, rgba(124,110,245,.12), rgba(124,110,245,.04));
+      border: 1px solid rgba(124,110,245,.25);
+      border-radius: 24px;
+      padding: 64px 40px;
+    }
+
+    .cta-box h2 { margin-bottom: 16px; }
+    .cta-box p { color: var(--muted); margin-bottom: 36px; font-size: 1.05rem; }
+    .cta-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 5vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .footer-logo { color: var(--accent2); font-weight: 700; }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) {
+      .hero-inner { grid-template-columns: 1fr; }
+      .phone-wrap { order: -1; }
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+      .cats-grid { grid-template-columns: repeat(2, 1fr); }
+      .stats-bar { grid-template-columns: repeat(2, 1fr); }
+      .steps { grid-template-columns: repeat(2, 1fr); gap: 32px; }
+      .step:not(:last-child)::after { display: none; }
+    }
+
+    @media (max-width: 560px) {
+      section { padding: 80px 5vw 60px; }
+      .features-grid { grid-template-columns: 1fr; }
+      .cats-grid { grid-template-columns: 1fr; }
+      .stats-bar { grid-template-columns: 1fr 1fr; }
+      .steps { grid-template-columns: 1fr; }
+    }
+
+    /* ANIMATIONS */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity .5s ease, transform .5s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: none;
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Task<span>Flow</span></div>
+  <a href="#cta" class="nav-cta">Открыть приложение →</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-badge">⚡ Персональный инструмент руководителя</div>
+        <h1>Все задачи портфеля —<br><span class="accent">на одном экране</span></h1>
+        <p class="hero-sub">
+          Мобильное приложение для управления задачами по компаниям холдинга.
+          Напоминания в WhatsApp, работа офлайн, без лишних касаний.
+        </p>
+        <div class="hero-actions">
+          <a href="#cta" class="btn-primary">Открыть приложение</a>
+          <a href="#features" class="btn-ghost">Узнать больше</a>
+        </div>
+      </div>
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <div class="ps-header">
+              <div class="ps-title">TaskFlow</div>
+              <div class="ps-stats">
+                <div class="ps-stat"><div class="ps-stat-n">18</div><div class="ps-stat-l">Всего</div></div>
+                <div class="ps-stat"><div class="ps-stat-n">12</div><div class="ps-stat-l">Активных</div></div>
+                <div class="ps-stat"><div class="ps-stat-n">6</div><div class="ps-stat-l">Готово</div></div>
+              </div>
+            </div>
+            <div class="ps-tabs">
+              <div class="ps-tab active">Все</div>
+              <div class="ps-tab">КМГ</div>
+              <div class="ps-tab">Казахгаз</div>
+              <div class="ps-tab">КТ</div>
+              <div class="ps-tab">КАП</div>
+            </div>
+            <div class="ps-task kmg">
+              <div class="ps-task-row">
+                <div class="ps-check"></div>
+                <div class="ps-task-name">Отчёт по добыче Q2</div>
+                <div class="ps-priority">🔴</div>
+              </div>
+              <div class="ps-date overdue">⚠ 28.05 — просрочено</div>
+            </div>
+            <div class="ps-task">
+              <div class="ps-task-row">
+                <div class="ps-check"></div>
+                <div class="ps-task-name">Совет директоров — повестка</div>
+                <div class="ps-priority">🔴</div>
+              </div>
+              <div class="ps-date">📅 02.06.2026</div>
+            </div>
+            <div class="ps-task kgaz">
+              <div class="ps-task-row">
+                <div class="ps-check done"></div>
+                <div class="ps-task-name done">Договор с подрядчиком</div>
+              </div>
+              <div class="ps-date">Выполнено</div>
+            </div>
+            <div class="ps-task ktele">
+              <div class="ps-task-row">
+                <div class="ps-check"></div>
+                <div class="ps-task-name">Презентация по тарифам</div>
+              </div>
+              <div class="ps-date">📅 10.06.2026</div>
+            </div>
+            <div class="ps-fab">+</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section style="padding-top: 0;">
+  <div class="container reveal">
+    <div class="stats-bar">
+      <div>
+        <div class="stat-item-n">3 касания</div>
+        <div class="stat-item-l">для добавления задачи</div>
+      </div>
+      <div>
+        <div class="stat-item-n">6</div>
+        <div class="stat-item-l">категорий компаний</div>
+      </div>
+      <div>
+        <div class="stat-item-n">100%</div>
+        <div class="stat-item-l">офлайн-работа</div>
+      </div>
+      <div>
+        <div class="stat-item-n">0 серверов</div>
+        <div class="stat-item-l">данные только у вас</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="container">
+    <div class="section-label reveal">Возможности</div>
+    <h2 class="reveal">Всё, что нужно руководителю</h2>
+    <p class="section-sub reveal">Никакого обучения, никаких лишних функций. Только то, что реально ускоряет работу.</p>
+    <div class="features-grid">
+      <div class="feat-card reveal">
+        <div class="feat-icon">⚡</div>
+        <div class="feat-title">Быстрый ввод</div>
+        <div class="feat-desc">Задача создаётся за 3 касания — название, категория, приоритет. Автофокус на поле ввода сразу после открытия.</div>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">📊</div>
+        <div class="feat-title">Разбивка по компаниям</div>
+        <div class="feat-desc">6 вкладок для каждой портфельной компании. Счётчик активных задач — сразу видно, где горит.</div>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">🔔</div>
+        <div class="feat-title">Напоминания в WhatsApp</div>
+        <div class="feat-desc">Уведомление приходит в WhatsApp — там, где уже ведётся рабочая переписка. Не нужно открывать ещё одно приложение.</div>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">📝</div>
+        <div class="feat-title">Журнал статусов</div>
+        <div class="feat-desc">Неограниченный журнал записей по каждой задаче. Метки времени автоматически. Полная история исполнения.</div>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">📵</div>
+        <div class="feat-title">Работа офлайн</div>
+        <div class="feat-desc">Полная функциональность без интернета. Данные хранятся локально — ни один сервер их не видит.</div>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">🌙</div>
+        <div class="feat-title">Тёмная тема</div>
+        <div class="feat-desc">По умолчанию тёмный интерфейс — меньше нагрузка на глаза при работе в движении или вечером.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section id="categories" style="padding-top: 0;">
+  <div class="container">
+    <div class="section-label reveal">Категории</div>
+    <h2 class="reveal">Портфель под контролем</h2>
+    <p class="section-sub reveal">Каждая компания — отдельная вкладка с цветовым кодом. Мгновенная навигация без путаницы.</p>
+    <div class="cats-grid">
+      <div class="cat-card reveal">
+        <div class="cat-dot" style="background:#7c6ef5;"></div>
+        <div><div class="cat-name">Общие</div><div class="cat-full">Задачи вне портфеля</div></div>
+      </div>
+      <div class="cat-card reveal">
+        <div class="cat-dot" style="background:#e85555;"></div>
+        <div><div class="cat-name">КМГ</div><div class="cat-full">КазМунайГаз</div></div>
+      </div>
+      <div class="cat-card reveal">
+        <div class="cat-dot" style="background:#4caf82;"></div>
+        <div><div class="cat-name">Казахгаз</div><div class="cat-full">Казахгаз</div></div>
+      </div>
+      <div class="cat-card reveal">
+        <div class="cat-dot" style="background:#5b8af5;"></div>
+        <div><div class="cat-name">Казахтелеком</div><div class="cat-full">Казахтелеком</div></div>
+      </div>
+      <div class="cat-card reveal">
+        <div class="cat-dot" style="background:#f5a623;"></div>
+        <div><div class="cat-name">Казатомпром</div><div class="cat-full">Казатомпром</div></div>
+      </div>
+      <div class="cat-card reveal">
+        <div class="cat-dot" style="background:#c45baf;"></div>
+        <div><div class="cat-name">ТКС</div><div class="cat-full">ТКС</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="container">
+    <div class="section-label reveal">Как это работает</div>
+    <h2 class="reveal">Начать за 30 секунд</h2>
+    <p class="section-sub reveal">Никакой регистрации, никаких настроек. Открыл — и работаешь.</p>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-num">1</div>
+        <div class="step-title">Откройте в браузере</div>
+        <div class="step-desc">Safari или Chrome на телефоне — без установки из App Store</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">2</div>
+        <div class="step-title">Добавьте на экран</div>
+        <div class="step-desc">«Поделиться → На экран "Домой"» — работает как нативное приложение</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">3</div>
+        <div class="step-title">Создайте задачу</div>
+        <div class="step-desc">Нажмите «+», выберите компанию и приоритет — три касания</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">4</div>
+        <div class="step-title">Работайте</div>
+        <div class="step-desc">Статусы, напоминания в WhatsApp, история — всё под рукой</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="container reveal">
+    <div class="cta-box">
+      <h2>Готовы навести порядок<br>в задачах портфеля?</h2>
+      <p>Бесплатно. Без регистрации. Данные остаются только у вас.</p>
+      <div class="cta-actions">
+        <a href="./app.html" class="btn-primary">⚡ Открыть TaskFlow</a>
+        <a href="#features" class="btn-ghost">Как это работает?</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">TaskFlow</div>
+  <div>v1.0 · Казахстан, UTC+5 · Данные хранятся локально</div>
+</footer>
+
+<script>
+  // Scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  revealEls.forEach(el => observer.observe(el));
+
+  // Stagger children in grids
+  document.querySelectorAll('.features-grid, .cats-grid, .steps, .stats-bar').forEach(grid => {
+    Array.from(grid.querySelectorAll('.reveal')).forEach((el, i) => {
+      el.style.transitionDelay = (i * 80) + 'ms';
+    });
+  });
+</script>
+
+</body>
+</html>
